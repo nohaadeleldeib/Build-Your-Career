@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your Career</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<main class="page">
+    <div class="lang">
+        <a href="?lang=ar" class="{{ 'on' if language == 'ar' }}">العربية</a>
+        <a href="?lang=en" class="{{ 'on' if language == 'en' }}">English</a>
+    </div>
+    <div class="eyebrow">{{ ui('level', language) }} {{ level }} / 7 · {{ level_title }}</div>
+    <div class="progress"><i style="width: {{ (level / 7 * 100)|round|int }}%"></i></div>
+    <div class="card big stack">
+        <h2>✅ {{ ui('fb_saved', language) }}</h2>
+        <div class="panel" style="margin-top:0">
+            <b>{{ ui('fb_points', language) }}: {{ total_points }}</b>
+            {% if points %}
+            <ul>{% for name, pts in points %}<li>{{ name }}: +{{ pts }}</li>{% endfor %}</ul>
+            {% endif %}
+        </div>
+        <h2>💡 {{ ui('fb_title', language) }}</h2>
+        {% for text in paragraphs %}<p style="color:#fff;font-size:17px">{{ text }}</p>{% endfor %}
+        <a class="btn" href="/play">{{ ui('fb_finish', language) if level == 7 else ui('fb_continue', language) }}</a>
+    </div>
+    {% include '_recovery.html' %}
+</main>
+</body>
+</html>

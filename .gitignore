@@ -1,0 +1,34 @@
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual Environment
+venv/
+.venv/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local database
+database/*.db
+database/*.db-journal
+database/*.db-wal
+database/*.db-shm
+
+# Editor
+.vscode/
+
+# SQLite databases - exclude from all folders
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Instance and local data
+instance/

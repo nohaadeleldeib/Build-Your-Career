@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Join Build Your Career</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<style>
+body{display:flex;align-items:center;justify-content:center;text-align:center}
+.wrap{padding:20px;width:100%}
+.qr{background:#fff;border-radius:24px;padding:16px;width:min(78vh,88vw);margin:20px auto}
+.qr svg{width:100%;height:auto;display:block}
+.url{direction:ltr;color:var(--muted);font-size:clamp(14px,2.4vw,26px);word-break:break-all}
+h1{font-size:clamp(28px,5vw,60px)}
+</style></head>
+<body><div class="wrap">
+<h1>Scan to Join · امسح للانضمام</h1>
+<div class="qr">{{ qr_svg|safe }}</div>
+<div class="url">{{ join_url }}</div>
+</div></body></html>

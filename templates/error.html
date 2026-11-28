@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your Career</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<main class="center"><div class="card tc">
+    <div class="icon">⚠️</div>
+    <h2>{{ ui('err_title', language) }}</h2>
+    <p style="color:#fff">{{ message }}</p>
+    <a class="btn" href="/play" style="margin-top:18px">{{ ui('home', language) }}</a>
+</div></main>
+</body>
+</html>

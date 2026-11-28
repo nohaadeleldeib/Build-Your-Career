@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your Career</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<main class="center"><div class="card tc stack">
+    <div class="eyebrow">YOUR FUTURE STARTS HERE</div>
+    <h1>Build Your Career</h1>
+    <p>{{ ui('landing_scan', 'ar') }}</p>
+    <p>{{ ui('landing_scan', 'en') }}</p>
+    <div class="icon">📱</div>
+    {% if has_session %}
+        <a class="btn" href="/play">{{ ui('landing_continue', 'ar') }} / {{ ui('landing_continue', 'en') }}</a>
+    {% endif %}
+</div></main>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your Career</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<main class="center"><div class="card">
+    <div class="lang">
+        <a href="?lang=ar" class="{{ 'on' if language == 'ar' }}">العربية</a>
+        <a href="?lang=en" class="{{ 'on' if language == 'en' }}">English</a>
+    </div>
+    <h1 class="tc">{{ ui('join_title', language) }}</h1>
+    {% if closed %}
+        <div class="error">{{ ui('err_closed', language) }}</div>
+    {% else %}
+        <p class="tc">{{ ui('join_sub', language) }}</p>
+        {% if late %}<div class="notice">{{ ui('join_late_note', language) }}</div>{% endif %}
+        {% if error %}<div class="error">{{ error }}</div>{% endif %}
+        <form method="POST" id="joinForm">
+            <input type="hidden" name="lang" value="{{ language }}">
+            <input type="hidden" name="nonce" value="{{ nonce }}">
+            <label for="nickname">{{ ui('nickname', language) }}</label>
+            <input type="text" id="nickname" name="nickname" maxlength="25" required autofocus
+                   autocomplete="off" placeholder="{{ ui('nickname_ph', language) }}">
+            <button type="submit" class="btn" id="joinBtn" style="margin-top:22px">
+                {{ ui('join_late_btn', language) if late else ui('join_btn', language) }}
+            </button>
+        </form>
+        <script>
+        document.getElementById("joinForm").addEventListener("submit", function () {
+            var b = document.getElementById("joinBtn"); setTimeout(function () { b.disabled = true; }, 0);
+        });
+        </script>
+    {% endif %}
+</div></main>
+</body>
+</html>

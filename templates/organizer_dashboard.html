@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Organizer Dashboard | Build Your Career</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<style>
+.grid{display:grid;gap:16px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.stat{background:var(--navy);border:1px solid var(--navy3);border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-size:30px;color:var(--green)}
+.stat span{color:var(--muted);font-size:13px}
+.room-grid{grid-template-columns:minmax(0,1fr) 320px;align-items:start}
+@media(max-width:760px){.room-grid{grid-template-columns:1fr}}
+.code{font-size:34px;font-weight:700;letter-spacing:5px;color:var(--green)}
+.qrbox{background:#fff;border-radius:14px;padding:8px;text-align:center}
+.qrbox img{width:100%;max-width:300px;height:auto;display:block;margin:auto}
+.urlbox{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.urlbox input{flex:1;min-width:200px;font-size:14px;padding:10px;direction:ltr}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button.b{padding:11px 16px;border:0;border-radius:8px;font-weight:700;cursor:pointer;font-size:14px}
+.b.primary{background:var(--green);color:var(--navy)}.b.warning{background:var(--amber);color:var(--navy)}
+.b.danger{background:var(--red);color:#fff}.b.secondary{background:#475569;color:#fff}
+.b.small{padding:6px 12px;font-size:13px}
+a.b{text-decoration:none;display:inline-block}
+.warn{background:#78350F;border:1px solid var(--amber);color:#FEF3C7;padding:12px;border-radius:10px;margin-top:12px;font-size:14px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--navy3);font-size:14px;white-space:nowrap}
+th{color:var(--green)}
+.pend{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--navy3);flex-wrap:wrap}
+.lvl{display:flex;gap:6px;flex-wrap:wrap}
+.lvl div{flex:1;min-width:84px;background:var(--navy);border:1px solid var(--navy3);border-radius:10px;padding:8px;text-align:center;font-size:12px;color:var(--muted)}
+.lvl b{display:block;color:#fff;font-size:15px}
+.hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+select{background:var(--navy);color:#fff;border:1px solid #475569;border-radius:8px;padding:8px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy3);color:#fff;padding:10px 18px;border-radius:10px;display:none;z-index:50}
+</style>
+</head>
+<body>
+<main class="page wide">
+<div class="hdr">
+    <div><h1>Organizer Dashboard</h1><p style="margin:0">Manage your Build Your Career event.</p></div>
+    <div>
+        {% if rooms %}
+        <select id="roomSelect" onchange="location.href='?room_id='+this.value">
+            {% for r in rooms %}<option value="{{ r.id }}" {{ 'selected' if room and r.id == room.id }}>Room {{ r.code }} · {{ r.status }}</option>{% endfor %}
+        </select>
+        {% endif %}
+        <button class="b primary" onclick="createRoom()">+ Create New Room</button>
+        <a class="b secondary" href="{{ url_for('organizer_logout') }}">Logout</a>
+    </div>
+</div>
+
+{% if not room %}
+<section class="card big" style="margin-top:20px"><p>No game room has been created yet. Click <b>Create New Room</b> to generate a room with its own QR code.</p></section>
+{% else %}
+
+<section class="card big" style="margin-top:20px">
+<div class="grid room-grid">
+    <div>
+        <h2>Current Game Room</h2>
+        <div class="code" id="roomCode">{{ room.code }}</div>
+        <p>Status: <b id="roomStatus"></b></p>
+        <div class="actions" id="roomActions"></div>
+        <div class="actions">
+            <a class="b primary" target="_blank" href="{{ url_for('projector', room_id=room.id) }}">Open Projector Leaderboard</a>
+            <a class="b secondary" target="_blank" href="{{ url_for('organizer_qr_display', room_id=room.id) }}">Show QR Full Screen</a>
+        </div>
+        <p style="margin-top:18px">Players scan the QR code and type only a nickname. Joining link (fallback):</p>
+        <div class="urlbox">
+            <input type="text" id="joinUrl" value="{{ join_url }}" readonly onclick="this.select()">
+            <button class="b secondary" id="copyBtn" onclick="copyUrl()">Copy link</button>
+        </div>
+        {% if base_is_local %}
+        <div class="warn">⚠️ This link uses <b>{{ join_url.split('/j/')[0] }}</b>, which phones may not be able to open.
+            Set <code>BASE_URL</code> in your <code>.env</code> (your laptop's Wi-Fi address, e.g. http://192.168.1.20:5000,
+            or the public https domain after deployment) and restart the app.</div>
+        {% elif base_source == 'auto-lan' %}
+        <div class="warn">ℹ️ The address <b>{{ join_url.split('/j/')[0] }}</b> was detected automatically from your Wi-Fi.
+            Set <code>BASE_URL</code> in <code>.env</code> to make it permanent.</div>
+        {% endif %}
+    </div>
+    <div class="qrbox"><img id="qrImg" alt="QR code" src="{{ url_for('organizer_qr', room_id=room.id) }}"></div>
+</div>
+</section>
+
+<section class="card big" style="margin-top:16px">
+    <h2>Participants Overview</h2>
+    <div class="grid stats" id="stats"></div>
+    <h3 style="margin-top:20px">Players per level</h3>
+    <div class="lvl" id="levels"></div>
+</section>
+
+<section class="card big" style="margin-top:16px">
+    <div class="hdr"><h2>Pending Requests <span id="pendCount" class="badge pending">0</span></h2>
+        <button class="b primary small" id="approveAll" onclick="approveAll()" style="display:none">Approve all</button></div>
+    <div id="pending"></div>
+</section>
+
+<section class="card big" style="margin-top:16px">
+    <div class="hdr"><h2>Participants</h2>
+        <select id="filter" onchange="render(window.__state)">
+            <option value="all">All</option><option value="approved">Approved players</option>
+            <option value="pending">Pending</option><option value="rejected">Rejected / removed</option>
+        </select></div>
+    <div class="tw"><table><thead><tr>
+        <th>#</th><th>Nickname</th><th>Player ID</th><th>Status</th><th>Level</th><th>Done</th>
+        <th>Acad /25</th><th>Pract /30</th><th>Skills /25</th><th>Netw /20</th><th>Total</th><th>Last activity</th><th></th>
+    </tr></thead><tbody id="players"></tbody></table></div>
+    <p id="noPlayers" class="muted" style="display:none">No participants yet.</p>
+</section>
+
+<section class="card big" style="margin-top:16px">
+    <h2>🏆 Awards (current standing)</h2>
+    <div id="awards"></div>
+</section>
+{% endif %}
+</main>
+<div id="toast"></div>
+
+<script>
+window.__state = {{ state|tojson if state else 'null' }};
+const ROOM_ID = {{ room.id if room else 'null' }};
+const NAMES = {
+  completed: "Completed", incomplete: "Incomplete", in_progress: "In Progress", lobby: "In Lobby",
+  pending: "Pending", rejected: "Rejected", removed: "Removed"
+};
+const AWARDS = {career_mvp: "Career MVP", project_builder: "Project Builder",
+  academic_achiever: "Academic Achiever", networking_star: "Networking Star"};
+
+function esc(s){ const d=document.createElement("div"); d.textContent=s==null?"":s; return d.innerHTML; }
+function toast(m){ const t=document.getElementById("toast"); t.textContent=m; t.style.display="block"; setTimeout(()=>t.style.display="none",2500); }
+function ago(iso){ if(!iso) return "–"; const s=(Date.now()-Date.parse(iso))/1000; if(isNaN(s)) return "–";
+  if(s<10) return "just now"; if(s<60) return Math.floor(s)+"s ago"; if(s<3600) return Math.floor(s/60)+" min ago"; return Math.floor(s/3600)+" h ago"; }
+
+async function post(url, data){
+  const body = new URLSearchParams(data||{});
+  const r = await fetch(url,{method:"POST",headers:{"X-Requested-With":"fetch"},body});
+  let j={}; try{ j=await r.json(); }catch(e){}
+  if(!r.ok || j.ok===false) toast(j.message||"Action failed");
+  return j;
+}
+async function createRoom(){ const j=await post("/organizer/create-room"); if(j.room_id) location.href="?room_id="+j.room_id; }
+async function roomAction(path){ await post("/organizer/"+path,{room_id:ROOM_ID}); refresh(); }
+async function playerAction(id,a){
+  if(a==="remove" && !confirm("Remove this player from the game? Their record is kept but they leave the leaderboard.")) return;
+  await post("/organizer/player/"+id+"/"+a); refresh(); }
+async function approveAll(){ const j=await post("/organizer/room/"+ROOM_ID+"/approve-all"); toast("Approved: "+(j.approved||0)); refresh(); }
+function endGame(){ if(confirm("End the game now? Players can no longer answer. All scores and answers are kept.")) roomAction("close-room"); }
+function copyUrl(){ const i=document.getElementById("joinUrl"); i.select();
+  (navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(i.value):Promise.resolve(document.execCommand("copy")))
+   .then(()=>{const b=document.getElementById("copyBtn"); b.textContent="Copied!"; setTimeout(()=>b.textContent="Copy link",1500);}); }
+
+function render(s){
+  if(!s) return; window.__state=s;
+  const st=s.room.status;
+  document.getElementById("roomStatus").innerHTML='<span class="badge '+(st==="active"?"completed":st==="paused"?"pending":"lobby")+'">'+st.toUpperCase()+'</span>';
+  const A=document.getElementById("roomActions"); let h="";
+  if(st==="waiting") h+='<button class="b primary" onclick="roomAction(\'start-game\')">Start Game</button>';
+  if(st==="active") h+='<button class="b warning" onclick="roomAction(\'pause-room\')">Pause Game</button>';
+  if(st==="paused") h+='<button class="b primary" onclick="roomAction(\'resume-room\')">Resume Game</button>';
+  if(st!=="completed") h+='<button class="b danger" onclick="endGame()">End Game</button>';
+  else h+='<span class="muted">The game has ended. Results are frozen and saved.</span>';
+  A.innerHTML=h;
+
+  const k=s.stats, cards=[["Approved players",k.approved],["Pending",k.pending],["Active now",k.active],
+    ["Completed",k.completed],["Incomplete",k.incomplete],["In lobby",k.lobby]];
+  document.getElementById("stats").innerHTML=cards.map(c=>'<div class="stat"><b>'+c[1]+'</b><span>'+c[0]+'</span></div>').join("");
+  document.getElementById("levels").innerHTML=s.levels.map(l=>'<div>Level '+l.level+'<b>'+l.at+' here</b>'+l.done+' finished</div>').join("");
+
+  const pend=s.players.filter(p=>p.status==="pending");
+  document.getElementById("pendCount").textContent=pend.length;
+  document.getElementById("approveAll").style.display=(pend.length>1&&st!=="completed")?"inline-block":"none";
+  document.getElementById("pending").innerHTML=pend.length?pend.map(p=>
+    '<div class="pend"><div><b>'+esc(p.nickname)+'</b> <span class="muted">· '+esc(p.short_id)+' · requested '+ago(p.requested_at)+'</span></div>'+
+    (st!=="completed"?'<div><button class="b primary small" onclick="playerAction('+p.id+',\'approve\')">Accept</button> '+
+    '<button class="b danger small" onclick="playerAction('+p.id+',\'reject\')">Reject</button></div>':'')+'</div>').join("")
+    : '<p class="muted">No pending requests.</p>';
+
+  const f=document.getElementById("filter").value;
+  const rows=s.players.filter(p=>f==="all"||(f==="approved"&&!["pending","rejected","removed"].includes(p.status))||
+    (f==="pending"&&p.status==="pending")||(f==="rejected"&&["rejected","removed"].includes(p.status)));
+  document.getElementById("noPlayers").style.display=rows.length?"none":"block";
+  document.getElementById("players").innerHTML=rows.map(p=>{
+    const ok=!["pending","rejected","removed"].includes(p.status);
+    const lvl=p.status==="completed"?"Done":(ok&&p.current_level>0?p.current_level:"–");
+    return '<tr><td>'+(p.rank||"–")+'</td><td><b>'+esc(p.nickname)+'</b></td><td title="'+esc(p.public_id)+'">'+esc(p.short_id)+'</td>'+
+    '<td><span class="badge '+p.status+'">'+NAMES[p.status]+'</span></td><td>'+lvl+'</td><td>'+(ok?p.levels_done+" / 7":"–")+'</td>'+
+    '<td>'+p.academic+'</td><td>'+p.practical+'</td><td>'+p.skills+'</td><td>'+p.networking+'</td><td><b>'+p.total+'</b></td>'+
+    '<td>'+ago(p.last_activity)+'</td><td>'+((st!=="completed"&&(ok||p.status==="pending"))?
+      '<button class="b danger small" onclick="playerAction('+p.id+',\'remove\')">Remove</button>':'')+'</td></tr>';}).join("");
+
+  document.getElementById("awards").innerHTML=Object.keys(AWARDS).map(a=>{const w=s.awards[a];
+    return '<span class="award">'+AWARDS[a]+': '+(w?esc(w.nickname)+' ('+w.score+')':'–')+'</span>';}).join("");
+}
+
+async function refresh(){
+  try{ const r=await fetch("/organizer/api/state?room_id="+ROOM_ID,{cache:"no-store"});
+    if(r.status===302||r.redirected){ location.href="/organizer"; return; }
+    if(r.ok) render(await r.json()); }catch(e){}
+}
+if(ROOM_ID){ render(window.__state);
+  (function loop(){ setTimeout(()=>{ if(!document.hidden) refresh(); loop(); }, 5000); })();
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) refresh(); });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<details class="recovery">
+    <summary>{{ ui('rec_title', language) }}</summary>
+    <p>{{ ui('rec_text', language) }}</p>
+    <code id="recLink">{{ recovery_url }}</code>
+    <button type="button" class="btn secondary inline" id="recBtn"
+            data-copied="{{ ui('rec_copied', language) }}">{{ ui('rec_copy', language) }}</button>
+</details>
+<script>
+document.getElementById("recBtn").addEventListener("click", function () {
+    var btn = this, text = document.getElementById("recLink").textContent.trim();
+    var done = function () { var old = btn.textContent; btn.textContent = btn.dataset.copied;
+        setTimeout(function () { btn.textContent = old; }, 1800); };
+    if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(text).then(done); }
+    else { var t = document.createElement("textarea"); t.value = text; document.body.appendChild(t);
+        t.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(t); done(); }
+});
+</script>

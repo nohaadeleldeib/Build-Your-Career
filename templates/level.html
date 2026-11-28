@@ -1,0 +1,343 @@
+
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Build Your Career - Level 1</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px 16px;
+            background: #0F172A;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 40px auto;
+        }
+
+        .level {
+            color: #10B981;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            margin-bottom: 12px;
+        }
+
+        .scenario {
+            color: #CBD5E1;
+            line-height: 1.7;
+            margin-bottom: 25px;
+        }
+
+        .option {
+            display: block;
+            width: 100%;
+            padding: 20px;
+            margin: 14px 0;
+            text-align: start;
+            background: #1E293B;
+            color: white;
+            border: 2px solid transparent;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .option:hover:not(:disabled) {
+            border-color: #10B981;
+        }
+
+        .option:disabled {
+            cursor: not-allowed;
+            opacity: 0.75;
+        }
+
+        .option.selected {
+            border-color: #10B981;
+            background: #164E3B;
+        }
+
+        .option strong {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 18px;
+        }
+
+        .option span {
+            color: #CBD5E1;
+            line-height: 1.5;
+        }
+
+        .note {
+            margin-top: 25px;
+            padding: 15px;
+            background: #1E293B;
+            border-radius: 10px;
+            color: #CBD5E1;
+            line-height: 1.6;
+        }
+
+        .success {
+            color: #10B981;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+
+        /* Game Status Overlay */
+        .status-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.96);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .status-card {
+            background: #1E293B;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 40px 25px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        .status-card h2 {
+            color: #10B981;
+            margin-bottom: 15px;
+        }
+
+        .status-card p {
+            color: #CBD5E1;
+            line-height: 1.7;
+        }
+
+        .status-icon {
+            font-size: 45px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="level">
+        {% if language == 'ar' %}
+            المرحلة 1 من 7
+        {% else %}
+            LEVEL 1 OF 7
+        {% endif %}
+    </div>
+
+    <h1>
+        {% if language == 'ar' %}
+            اختار طريقك
+        {% else %}
+            Choose Your Path
+        {% endif %}
+    </h1>
+
+    <p class="scenario">
+        {% if language == 'ar' %}
+            أنت طالب جامعي وبدأت تفكر في مستقبلك المهني. أي نهج ستختار؟
+        {% else %}
+            You are a university student starting to think about your future career. Which approach will you take?
+        {% endif %}
+    </p>
+
+    <form method="POST" action="/submit-level-1">
+
+        <button
+            type="submit"
+            name="path"
+            value="academic"
+            class="option {{ 'selected' if saved_path == 'academic' else '' }}"
+            {% if saved_path %}disabled{% endif %}
+        >
+            <strong>
+                {% if language == 'ar' %}المسار الأكاديمي{% else %}Academic{% endif %}
+            </strong>
+            <span>
+                {% if language == 'ar' %}
+                    ركّز على الدرجات والمقررات الدراسية والتحصيل الأكاديمي.
+                {% else %}
+                    Focus on grades, courses, and academic achievement.
+                {% endif %}
+            </span>
+        </button>
+
+        <button
+            type="submit"
+            name="path"
+            value="practical"
+            class="option {{ 'selected' if saved_path == 'practical' else '' }}"
+            {% if saved_path %}disabled{% endif %}
+        >
+            <strong>
+                {% if language == 'ar' %}المسار العملي{% else %}Practical{% endif %}
+            </strong>
+            <span>
+                {% if language == 'ar' %}
+                    ركّز على المشاريع والتدريب واكتساب الخبرة العملية.
+                {% else %}
+                    Focus on projects, internships, and real-world experience.
+                {% endif %}
+            </span>
+        </button>
+
+        <button
+            type="submit"
+            name="path"
+            value="balanced"
+            class="option {{ 'selected' if saved_path == 'balanced' else '' }}"
+            {% if saved_path %}disabled{% endif %}
+        >
+            <strong>
+                {% if language == 'ar' %}المسار المتوازن{% else %}Balanced{% endif %}
+            </strong>
+            <span>
+                {% if language == 'ar' %}
+                    وازن بين الدراسة والتطوير العملي.
+                {% else %}
+                    Divide attention between academic and practical development.
+                {% endif %}
+            </span>
+        </button>
+
+    </form>
+
+    <div class="note">
+        {% if language == 'ar' %}
+            هذا الاختيار يحدد نقطة البداية في رحلتك المهنية، ولا يمنحك نقاطاً إضافية أو ينقص من نقاطك.
+        {% else %}
+            This choice sets your starting approach. It does not give or remove any points.
+        {% endif %}
+    </div>
+
+    {% if saved_path %}
+        <p class="success">
+            {% if language == 'ar' %}
+                تم تسجيل اختيارك بنجاح! لا يمكنك تغييره.
+            {% else %}
+                Your choice has been saved successfully! You cannot change it.
+            {% endif %}
+        </p>
+    {% endif %}
+
+</div>
+
+<!-- Game Status Overlay -->
+<div class="status-overlay" id="statusOverlay">
+    <div class="status-card">
+        <div class="status-icon" id="statusIcon">⏸️</div>
+        <h2 id="statusTitle"></h2>
+        <p id="statusMessage"></p>
+    </div>
+</div>
+
+<script>
+    const isArabic = document.documentElement.lang === "ar";
+
+    const overlay = document.getElementById("statusOverlay");
+    const title = document.getElementById("statusTitle");
+    const message = document.getElementById("statusMessage");
+    const icon = document.getElementById("statusIcon");
+
+    let currentStatus = "";
+    let currentLevel = 1;
+
+    function showStatus(status) {
+        currentStatus = status;
+        overlay.style.display = "flex";
+
+        if (status === "paused") {
+            icon.textContent = "⏸️";
+
+            title.textContent = isArabic
+                ? "اللعبة متوقفة مؤقتاً"
+                : "Game Paused";
+
+            message.textContent = isArabic
+                ? "المنظّم أوقف اللعبة مؤقتاً. انتظر حتى يتم استئنافها."
+                : "The organizer has paused the game. Please wait for the game to resume.";
+        }
+
+        if (status === "completed") {
+            icon.textContent = "🏆";
+
+            title.textContent = isArabic
+                ? "انتهت اللعبة!"
+                : "Game Over!";
+
+            message.textContent = isArabic
+                ? "شكراً لمشاركتك في Build Your Career!"
+                : "Thank you for participating in Build Your Career!";
+        }
+    }
+
+    function hideStatus() {
+        overlay.style.display = "none";
+        currentStatus = "";
+    }
+
+    async function checkGameStatus() {
+        try {
+            const response = await fetch("/check-game-status", {
+                cache: "no-store"
+            });
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+
+            if (data.status === "paused") {
+                if (currentStatus !== "paused") {
+                    showStatus("paused");
+                }
+            }
+            else if (data.status === "completed") {
+                window.location.href = "/results";
+            }
+            else if (data.status === "active") {
+                hideStatus();
+
+                if (data.level !== currentLevel) {
+                    window.location.href = "/play";
+                }
+            }
+            else if (data.status === "waiting") {
+                window.location.href = "/play";
+            }
+
+        } catch (error) {
+            console.log("Checking game status...");
+        }
+    }
+
+    checkGameStatus();
+    (function schedule() {
+        setTimeout(function () {
+            if (!document.hidden) { checkGameStatus(); }
+            schedule();
+        }, 4000 + Math.random() * 2000);
+    })();
+</script>
+
+</body>
+</html>

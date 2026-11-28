@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your Career</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<main class="center"><div class="card tc">
+    <h1>{{ 'أهلاً' if language == 'ar' else 'Welcome,' }} {{ player.nickname }}!</h1>
+    <p id="message" style="font-size:20px;font-weight:700;color:#fff">
+        {{ 'أنت في غرفة الانتظار.' if language == 'ar' else 'You are in the waiting room.' }}</p>
+    <p id="submessage">
+        {{ 'اللعبة ستبدأ قريباً، خليك جاهز!' if language == 'ar' else 'Get ready! The game will start soon.' }}</p>
+    <div class="loader" id="loader"></div>
+    <div class="icon" id="statusIcon" style="display:none"></div>
+    {% include '_recovery.html' %}
+</div></main>
+<script>
+(function () {
+    var ar = document.documentElement.lang === "ar";
+    var message = document.getElementById("message"), sub = document.getElementById("submessage"),
+        loader = document.getElementById("loader"), icon = document.getElementById("statusIcon");
+    function show(m, s, ic) { message.textContent = m; sub.textContent = s;
+        loader.style.display = ic ? "none" : "block"; icon.style.display = ic ? "block" : "none"; icon.textContent = ic || ""; }
+    function poll() {
+        if (document.hidden) return schedule();
+        fetch("/check-game-status", {cache: "no-store"}).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+            if (!d) return schedule();
+            if (d.player_status !== "approved" || d.status === "completed" || d.completed) { location.href = "/play"; return; }
+            if (d.status === "active" && d.level >= 1) { location.href = "/play"; return; }
+            if (d.status === "paused") show(ar ? "اللعبة متوقفة مؤقتاً" : "Game Paused",
+                ar ? "أوقف المنظّم اللعبة مؤقتاً. ابقَ في الصفحة وستُستأنف قريباً." : "The organizer paused the game. Stay on this page; it will resume soon.", "⏸️");
+            else show(ar ? "أنت في غرفة الانتظار." : "You are in the waiting room.",
+                ar ? "اللعبة ستبدأ قريباً، خليك جاهز!" : "Get ready! The game will start soon.", "");
+            schedule();
+        }).catch(schedule);
+    }
+    function schedule() { setTimeout(poll, 3500 + Math.random() * 2000); }
+    poll();
+})();
+</script>
+</body>
+</html>

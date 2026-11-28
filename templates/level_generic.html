@@ -1,0 +1,390 @@
+
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Build Your Career</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px 16px;
+            background: #0F172A;
+            color: white;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 30px auto;
+        }
+
+        .level {
+            color: #10B981;
+            font-weight: bold;
+        }
+
+        .scenario {
+            color: #CBD5E1;
+            line-height: 1.7;
+        }
+
+        .question {
+            background: #1E293B;
+            padding: 18px;
+            margin: 20px 0;
+            border-radius: 12px;
+        }
+
+        .question h3 {
+            margin-top: 0;
+        }
+
+        .choice {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px;
+            margin: 9px 0;
+            background: #0F172A;
+            border: 1px solid #334155;
+            border-radius: 9px;
+            cursor: pointer;
+        }
+
+        .choice input {
+            accent-color: #10B981;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #10B981;
+            color: #0F172A;
+            border: 0;
+            border-radius: 9px;
+            font-weight: bold;
+            font-size: 17px;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .saved {
+            background: #164E3B;
+            padding: 15px;
+            border-radius: 10px;
+            line-height: 1.8;
+        }
+
+        /* Game Status Overlay */
+        .status-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.96);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .status-card {
+            background: #1E293B;
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 40px 25px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        .status-card h2 {
+            color: #10B981;
+            margin-bottom: 15px;
+        }
+
+        .status-card p {
+            color: #CBD5E1;
+            line-height: 1.7;
+        }
+
+        .status-icon {
+            font-size: 45px;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="level">
+        {% if language == 'ar' %}
+            المرحلة {{ level_number }} من 7
+        {% else %}
+            LEVEL {{ level_number }} OF 7
+        {% endif %}
+    </div>
+
+    <h1>
+        {{ data.title_ar if language == 'ar' else data.title_en }}
+    </h1>
+
+    <p class="scenario">
+        {{ data.scenario_ar if language == 'ar' else data.scenario_en }}
+    </p>
+
+    {% if saved_answer %}
+
+        <div class="saved">
+            {% if language == 'ar' %}
+                <strong>تم تسجيل إجابتك بنجاح!</strong>
+                <p>لا يمكنك تغيير إجابتك بعد التسجيل.</p>
+            {% else %}
+                <strong>Your answer has been saved!</strong>
+                <p>You cannot change your answer after submission.</p>
+            {% endif %}
+
+            {% for key, value in saved_answer.items() %}
+                <p>
+                    <strong>{{ key|replace('_', ' ')|title }}:</strong>
+
+                    {% if value is iterable and value is not string %}
+                        {{ value|join(', ')|replace('_', ' ')|title }}
+                    {% else %}
+                        {{ value|replace('_', ' ')|title }}
+                    {% endif %}
+                </p>
+            {% endfor %}
+        </div>
+
+    {% else %}
+
+        <form method="POST"
+              action="{{ '/submit-final-level/' if level_number in [6, 7] else '/submit-level/' }}{{ level_number }}"
+              id="gameForm">
+
+            {% for question in data.questions %}
+
+                <div class="question">
+
+                    <h3>
+                        {{ question.title_ar if language == 'ar' else question.title_en }}
+                    </h3>
+
+                    {% for value, english, arabic in question.options %}
+
+                        <label class="choice">
+
+                            <input
+                                type="{{ question.type }}"
+                                name="{{ question.name }}"
+                                value="{{ value }}"
+                                {% if question.type == 'checkbox' %}
+                                    onchange="checkSkills()"
+                                {% endif %}
+                                required
+                            >
+
+                            <span>
+                                {{ arabic if language == 'ar' else english }}
+                            </span>
+
+                        </label>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endfor %}
+
+            {% if level_number == 3 %}
+                <p id="skillCounter">
+                    {% if language == 'ar' %}
+                        اختر مهارتين
+                    {% else %}
+                        Choose two skills
+                    {% endif %}
+                </p>
+            {% endif %}
+
+            <button type="submit" id="submitButton"
+                {% if level_number == 3 %}disabled{% endif %}>
+
+                {% if language == 'ar' %}
+                    تأكيد الإجابة
+                {% else %}
+                    Submit Answer
+                {% endif %}
+
+            </button>
+
+        </form>
+
+    {% endif %}
+
+</div>
+
+<!-- Game Status Overlay -->
+<div class="status-overlay" id="statusOverlay">
+
+    <div class="status-card">
+
+        <div class="status-icon" id="statusIcon">⏸️</div>
+
+        <h2 id="statusTitle"></h2>
+
+        <p id="statusMessage"></p>
+
+    </div>
+
+</div>
+
+<script>
+    const isArabic = document.documentElement.lang === "ar";
+
+    const overlay = document.getElementById("statusOverlay");
+    const title = document.getElementById("statusTitle");
+    const statusMessage = document.getElementById("statusMessage");
+    const icon = document.getElementById("statusIcon");
+
+    let currentStatus = "";
+    const currentLevel = Number("{{ level_number }}");
+
+    function showStatus(status) {
+
+        currentStatus = status;
+        overlay.style.display = "flex";
+
+        if (status === "paused") {
+
+            icon.textContent = "⏸️";
+
+            title.textContent = isArabic
+                ? "اللعبة متوقفة مؤقتاً"
+                : "Game Paused";
+
+            statusMessage.textContent = isArabic
+                ? "المنظّم أوقف اللعبة مؤقتاً. انتظر حتى يتم استئنافها."
+                : "The organizer has paused the game. Please wait for the game to resume.";
+        }
+
+        if (status === "completed") {
+
+            icon.textContent = "🏆";
+
+            title.textContent = isArabic
+                ? "انتهت اللعبة!"
+                : "Game Over!";
+
+            statusMessage.textContent = isArabic
+                ? "شكراً لمشاركتك في Build Your Career!"
+                : "Thank you for participating in Build Your Career!";
+        }
+    }
+
+    function hideStatus() {
+
+        overlay.style.display = "none";
+        currentStatus = "";
+    }
+
+    async function checkGameStatus() {
+
+        try {
+
+            const response = await fetch("/check-game-status", {
+                cache: "no-store"
+            });
+
+            if (!response.ok) return;
+
+            const data = await response.json();
+
+            if (data.status === "paused") {
+
+                if (currentStatus !== "paused") {
+                    showStatus("paused");
+                }
+
+            }
+
+            else if (data.status === "completed") {
+
+                window.location.href = "/results";
+
+            }
+
+            else if (data.status === "active") {
+
+                hideStatus();
+
+                if (data.level !== currentLevel) {
+                    window.location.href = "/play";
+                }
+
+            }
+
+            else if (data.status === "waiting") {
+
+                window.location.href = "/play";
+
+            }
+
+        } catch (error) {
+
+            console.log("Checking game status...");
+
+        }
+    }
+
+    checkGameStatus();
+
+    (function schedule() {
+        setTimeout(function () {
+            if (!document.hidden) { checkGameStatus(); }
+            schedule();
+        }, 4000 + Math.random() * 2000);
+    })();
+
+
+    // Level 3: Select exactly two skills
+
+    function checkSkills() {
+
+        const selected = document.querySelectorAll(
+            'input[name="skills"]:checked'
+        );
+
+        const button = document.getElementById("submitButton");
+        const counter = document.getElementById("skillCounter");
+
+        if (!button || !counter) return;
+
+        button.disabled = selected.length !== 2;
+
+        counter.textContent = isArabic
+            ? `المهارات المختارة: ${selected.length} من 2`
+            : `Selected skills: ${selected.length} of 2`;
+
+        document.querySelectorAll('input[name="skills"]').forEach(input => {
+
+            input.disabled = selected.length >= 2 && !input.checked;
+
+        });
+    }
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,63 @@
+/* Shared design system: Build Your Career
+   Navy #0F172A / #1E293B, Emerald #10B981, white & light gray. */
+:root{--navy:#0F172A;--navy2:#1E293B;--navy3:#334155;--green:#10B981;--green-dark:#064E3B;
+--text:#fff;--muted:#CBD5E1;--dim:#94A3B8;--amber:#F59E0B;--red:#EF4444}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--navy);color:var(--text);
+font-family:Arial,"Segoe UI",Tahoma,sans-serif;line-height:1.6}
+.page{max-width:640px;margin:0 auto;padding:24px 16px 48px}
+.page.wide{max-width:960px}
+.center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:var(--navy2);border:1px solid var(--navy3);border-radius:18px;padding:28px;width:100%;max-width:440px}
+.card.big{max-width:none}
+.stack>*+*{margin-top:16px}
+h1{color:var(--green);margin:0 0 8px;font-size:clamp(24px,5vw,32px)}
+h2{color:var(--green);margin:0 0 12px;font-size:20px}
+h3{margin:0 0 8px;font-size:17px}
+p{margin:0 0 10px;color:var(--muted)}
+.tc{text-align:center}
+.eyebrow{color:var(--green);font-weight:700;font-size:13px;letter-spacing:.05em;margin-bottom:10px}
+.btn{display:block;width:100%;padding:15px;border:0;border-radius:10px;background:var(--green);
+color:var(--navy);font-size:17px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
+.btn:hover{opacity:.9}
+.btn.secondary{background:var(--navy3);color:#fff}
+.btn.inline{display:inline-block;width:auto;padding:11px 18px;font-size:15px}
+input[type=text],input[type=password]{width:100%;padding:14px;border-radius:10px;border:1px solid #475569;
+background:var(--navy);color:#fff;font-size:16px}
+input:focus{outline:2px solid var(--green)}
+label{display:block;margin:18px 0 8px}
+.error{background:#7F1D1D;color:#fff;padding:12px;border-radius:10px;text-align:center;margin:14px 0}
+.notice{background:#164E3B;border:1px solid var(--green);color:#D1FAE5;padding:12px 14px;border-radius:10px;margin:14px 0}
+.lang{display:flex;justify-content:center;gap:10px;margin-bottom:18px}
+.lang a{color:var(--muted);text-decoration:none;border:1px solid var(--navy3);border-radius:20px;padding:6px 16px;font-size:14px}
+.lang a.on{background:var(--green);color:var(--navy);border-color:var(--green);font-weight:700}
+.loader{margin:22px auto;width:36px;height:36px;border:4px solid #475569;border-top-color:var(--green);
+border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.icon{font-size:48px;margin:6px 0}
+.progress{height:8px;background:var(--navy3);border-radius:6px;overflow:hidden;margin:6px 0 18px}
+.progress>i{display:block;height:100%;background:var(--green)}
+.score{color:var(--green);font-size:clamp(44px,12vw,64px);font-weight:700;line-height:1.1}
+.bar-row{margin:12px 0}
+.bar-label{display:flex;justify-content:space-between;font-size:15px;margin-bottom:4px;color:#fff}
+.bar{height:12px;background:var(--navy3);border-radius:8px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--green)}
+.panel{background:var(--navy);border:1px solid var(--navy3);border-radius:12px;padding:16px;margin-top:14px}
+.panel ul{margin:0;padding-inline-start:20px;color:var(--muted)}
+.panel li{margin:6px 0}
+.step{display:flex;gap:12px;margin:12px 0}
+.step b.n{flex:0 0 32px;height:32px;border-radius:50%;background:var(--green);color:var(--navy);
+display:flex;align-items:center;justify-content:center}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:13px;font-weight:700;background:var(--navy3);color:#fff}
+.badge.completed{background:#065F46;color:#A7F3D0}.badge.in_progress{background:#1E3A8A;color:#BFDBFE}
+.badge.incomplete{background:#78350F;color:#FDE68A}.badge.pending{background:#713F12;color:#FDE68A}
+.badge.rejected,.badge.removed{background:#7F1D1D;color:#FECACA}.badge.lobby{background:var(--navy3)}
+.award{display:inline-block;background:#064E3B;border:1px solid var(--green);color:#D1FAE5;
+border-radius:30px;padding:6px 16px;margin:4px;font-weight:700}
+.recovery{margin-top:22px;font-size:14px}
+.recovery summary{cursor:pointer;color:var(--green)}
+.recovery code{display:block;word-break:break-all;background:var(--navy);padding:10px;border-radius:8px;margin:8px 0;
+font-size:13px;color:var(--muted);direction:ltr;text-align:left}
+.levels{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.levels span{padding:6px 12px;border-radius:8px;font-size:14px;background:var(--navy);border:1px solid var(--navy3);color:var(--dim)}
+.levels span.done{border-color:var(--green);color:#D1FAE5}

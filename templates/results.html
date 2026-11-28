@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your Career</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<main class="page">
+    <div class="lang">
+        <a href="?lang=ar" class="{{ 'on' if language == 'ar' }}">العربية</a>
+        <a href="?lang=en" class="{{ 'on' if language == 'en' }}">English</a>
+    </div>
+
+    <div class="card big tc">
+        <div class="icon">{{ '🏆' if completed else '🏁' }}</div>
+        <h1>{{ ui('res_done_title', language) if completed else ui('res_incomplete_title', language) }}</h1>
+        <p style="color:#fff;font-size:18px">{{ player.nickname }}</p>
+        {% if not completed %}<p>{{ ui('res_incomplete_msg', language) }}</p>{% endif %}
+        <p>{{ ui('res_score', language) }}</p>
+        <div class="score">{{ player.total_score }} / 100</div>
+        <p>
+            {{ ui('res_status', language) }}:
+            <span class="badge {{ 'completed' if completed else 'incomplete' }}">
+                {% if completed %}{{ 'أكمل' if language == 'ar' else 'Completed' }}{% else %}{{ 'لم يكمل' if language == 'ar' else 'Incomplete' }}{% endif %}
+            </span>
+            · {{ ui('res_levels', language) }}: {{ levels_done }} / 7
+            {% if rank %}· {{ ui('res_rank', language) }}: {{ rank }} {{ ui('res_of', language) }} {{ total_players }}{% endif %}
+        </p>
+    </div>
+
+    <div class="card big" style="margin-top:16px">
+        <h2>{{ ui('rc_profile', language) if completed else ui('res_levels', language) }}</h2>
+        {% for s in scores %}
+        <div class="bar-row">
+            <div class="bar-label"><span>{{ s.name }}</span><b>{{ s.score }} / {{ s.max }}</b></div>
+            <div class="bar"><i style="width: {{ s.percent }}%"></i></div>
+        </div>
+        {% endfor %}
+        {% if not completed %}
+        <div class="levels">
+            {% for l in levels %}<span class="{{ 'done' if l.done }}">{{ l.n }}. {{ l.title }} {{ '✓' if l.done }}</span>{% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card big tc" style="margin-top:16px">
+        <h2>{{ ui('res_awards', language) }}</h2>
+        {% if awards %}{% for a in awards %}<span class="award">🏅 {{ a }}</span>{% endfor %}
+        {% elif room_ended %}<p>{{ ui('res_awards_none', language) }}</p>
+        {% else %}<p>{{ ui('res_awards_wait', language) }}</p>{% endif %}
+    </div>
+
+    {% if completed and report %}
+    <div class="card big" style="margin-top:16px">
+        <h1>🧭 {{ ui('rc_title', language) }}</h1>
+        <p>{{ ui('rc_intro', language) }}</p>
+
+        <div class="panel"><h3>💪 {{ ui('rc_strengths', language) }}</h3>
+            <ul>{% for t in report.strengths %}<li>{{ t }}</li>{% endfor %}</ul></div>
+        <div class="panel"><h3>🎯 {{ ui('rc_improve', language) }}</h3>
+            <ul>{% for t in report.improve %}<li>{{ t }}</li>{% endfor %}</ul></div>
+        <div class="panel"><h3>🚀 {{ ui('rc_steps', language) }}</h3>
+            {% for s in report.steps %}
+            <div class="step"><b class="n">{{ loop.index }}</b>
+                <div><b style="color:#fff">{{ s.title }}</b><p style="margin:2px 0 0">{{ s.detail }}</p></div></div>
+            {% endfor %}
+        </div>
+        <p style="font-size:13px;margin-top:16px">{{ ui('rc_note', language) }}</p>
+    </div>
+    {% endif %}
+
+    {% include '_recovery.html' %}
+</main>
+</body>
+</html>

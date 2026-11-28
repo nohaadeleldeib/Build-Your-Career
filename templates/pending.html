@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build Your Career</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+</head>
+<body>
+<main class="center"><div class="card tc">
+    <h1>{{ player.nickname }}</h1>
+    {% if state == 'pending' %}
+        <div class="icon">⏳</div>
+        <h2>{{ ui('pending_title', language) }}</h2>
+        <p>{{ ui('pending_msg', language) }}</p>
+        <p>{{ ui('pending_hint', language) }}</p>
+        <div class="loader"></div>
+        {% include '_recovery.html' %}
+    {% elif state == 'rejected' %}
+        <div class="icon">🚫</div>
+        <h2>{{ ui('rejected_title', language) }}</h2>
+        <p>{{ ui('rejected_msg', language) }}</p>
+    {% elif state == 'removed' %}
+        <div class="icon">🚫</div>
+        <h2>{{ ui('removed_title', language) }}</h2>
+        <p>{{ ui('removed_msg', language) }}</p>
+    {% else %}
+        <div class="icon">🏁</div>
+        <h2>{{ ui('closed_title', language) }}</h2>
+        <p>{{ ui('closed_msg', language) }}</p>
+    {% endif %}
+</div></main>
+{% if state == 'pending' %}
+<script>
+(function () {
+    function poll() {
+        if (document.hidden) return schedule();
+        fetch("/check-game-status", {cache: "no-store"}).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+            if (d && (d.player_status !== "pending" || d.status === "completed")) { location.href = "/play"; return; }
+            schedule();
+        }).catch(schedule);
+    }
+    function schedule() { setTimeout(poll, 4000 + Math.random() * 2000); }
+    schedule();
+})();
+</script>
+{% endif %}
+</body>
+</html>

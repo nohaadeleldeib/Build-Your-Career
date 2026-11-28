@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leaderboard | Build Your Career</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+<style>
+body{padding:24px 3vw;overflow-x:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.top h1{font-size:clamp(30px,4.5vw,64px);margin:0}
+.meta{color:var(--muted);font-size:clamp(14px,1.8vw,26px)}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:20px 0}
+.aw{background:var(--navy2);border:1px solid var(--green);border-radius:16px;padding:14px;text-align:center}
+.aw small{color:var(--green);font-weight:700;font-size:clamp(13px,1.5vw,22px)}
+.aw b{display:block;font-size:clamp(20px,2.6vw,40px)}
+table{width:100%;border-collapse:separate;border-spacing:0 8px}
+th{color:var(--green);font-size:clamp(13px,1.6vw,24px);text-align:center;padding:4px}
+td{background:var(--navy2);padding:clamp(8px,1.2vh,16px) 10px;text-align:center;font-size:clamp(16px,2.3vw,38px)}
+td:first-child{border-radius:12px 0 0 12px;font-weight:700}td:last-child{border-radius:0 12px 12px 0}
+td.name{text-align:left;font-weight:700}
+td.tot{color:var(--green);font-weight:700}
+tr.r1 td{background:#3b3410}tr.r2 td{background:#2f3a47}tr.r3 td{background:#3a2a1c}
+.st{font-size:clamp(12px,1.4vw,22px);color:var(--muted)}
+.empty{text-align:center;padding:80px 0;font-size:clamp(22px,3vw,44px);color:var(--muted)}
+.foot{text-align:center;color:var(--dim);margin-top:16px;font-size:14px}
+</style></head>
+<body>
+<div class="top"><h1>🏆 Build Your Career</h1>
+  <div class="meta"><span id="status"></span> · <span id="count">0</span> players</div></div>
+<div class="awards" id="awards"></div>
+<div id="board"></div>
+<div class="foot">Updates automatically</div>
+<script>
+const URL_DATA="/projector/{{ room.id }}/data";
+const AW={career_mvp:"Career MVP",project_builder:"Project Builder",academic_achiever:"Academic Achiever",networking_star:"Networking Star"};
+const ST={completed:"Completed",incomplete:"Incomplete",in_progress:"Playing",lobby:"Waiting"};
+const MEDAL=["🥇","🥈","🥉"];
+function esc(s){const d=document.createElement("div");d.textContent=s;return d.innerHTML;}
+function render(d){
+  document.getElementById("status").textContent={waiting:"Waiting to start",active:"LIVE",paused:"Paused",completed:"Final results"}[d.room.status]||d.room.status;
+  document.getElementById("count").textContent=d.count;
+  document.getElementById("awards").innerHTML=Object.keys(AW).map(k=>{const w=d.awards[k];
+    return '<div class="aw"><small>🏅 '+AW[k]+'</small><b>'+(w?esc(w.nickname):"–")+'</b>'+(w?'<span class="st">'+w.score+' pts</span>':'')+'</div>';}).join("");
+  if(!d.top.length){document.getElementById("board").innerHTML='<div class="empty">Waiting for players…</div>';return;}
+  document.getElementById("board").innerHTML='<table><thead><tr><th>Rank</th><th>Player</th><th>Academic /25</th><th>Practical /30</th><th>Skills /25</th><th>Networking /20</th><th>Total /100</th><th>Progress</th></tr></thead><tbody>'+
+   d.top.map(p=>'<tr class="r'+p.rank+'"><td>'+(MEDAL[p.rank-1]||"#"+p.rank)+'</td><td class="name">'+esc(p.nickname)+'</td><td>'+p.academic+'</td><td>'+p.practical+'</td><td>'+p.skills+'</td><td>'+p.networking+'</td><td class="tot">'+p.total+'</td><td class="st">'+
+   (p.status==="in_progress"?"Level "+p.level+" / 7":ST[p.status]||"")+'</td></tr>').join("")+'</tbody></table>';
+}
+async function load(){ try{const r=await fetch(URL_DATA,{cache:"no-store"}); if(r.ok) render(await r.json());}catch(e){} }
+load(); setInterval(()=>{ if(!document.hidden) load(); },5000);
+</script></body></html>
