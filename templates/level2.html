@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="{{ language }}" dir="{{ 'rtl' if language == 'ar' else 'ltr' }}">
 <head>
@@ -22,7 +22,10 @@
             margin: 30px auto;
         }
 
-        .level { color: #10B981; font-weight: bold; }
+        .level {
+            color: #10B981;
+            font-weight: bold;
+        }
 
         .scenario {
             color: #CBD5E1;
@@ -52,6 +55,11 @@
             font-size: 17px;
         }
 
+        input:focus {
+            outline: 2px solid #10B981;
+            border-color: #10B981;
+        }
+
         button {
             width: 100%;
             padding: 15px;
@@ -78,10 +86,20 @@
             line-height: 1.6;
         }
 
+        .instruction {
+            border: 1px solid #10B981;
+            margin-bottom: 18px;
+        }
+
         .message {
             margin-top: 15px;
             font-weight: bold;
             color: #10B981;
+            line-height: 1.6;
+        }
+
+        .message.error {
+            color: #F87171;
         }
 
         /* Game Status Overlay */
@@ -143,6 +161,7 @@
     </p>
 
     {% if saved_hours %}
+
         <div class="note">
             {% if language == 'ar' %}
                 لقد سجلت إجابتك بالفعل. لا يمكنك تغييرها.
@@ -162,39 +181,68 @@
 
         <form method="POST" action="/submit-level-2" id="hoursForm">
 
+            <!-- Input Instructions -->
+            <div class="note instruction">
+                {% if language == 'ar' %}
+                    <strong>تعليمات مهمة:</strong>
+                    <br>
+                    يجب تخصيص من 0 إلى 5 ساعات لكل نشاط.
+                    <br>
+                    الحد الأقصى لكل حقل هو 5 ساعات، ويجب أن يكون مجموع جميع الأنشطة 15 ساعة بالضبط.
+                {% else %}
+                    <strong>Important Instructions:</strong>
+                    <br>
+                    Each activity must receive between 0 and 5 hours.
+                    <br>
+                    The maximum is 5 hours per field, and the total allocation must equal exactly 15 hours.
+                {% endif %}
+            </div>
+
             <div class="activity">
                 <label>
                     {% if language == 'ar' %}الدراسة الأكاديمية{% else %}Academic Study{% endif %}
                 </label>
-                <input type="number" name="academic" min="0" max="5" value="0" required>
+                <input type="number" name="academic"
+                       min="0" max="5" step="1"
+                       value="0" required>
             </div>
 
             <div class="activity">
                 <label>
                     {% if language == 'ar' %}مشروع عملي{% else %}Practical Project{% endif %}
                 </label>
-                <input type="number" name="practical" min="0" max="5" value="0" required>
+                <input type="number" name="practical"
+                       min="0" max="5" step="1"
+                       value="0" required>
             </div>
 
             <div class="activity">
                 <label>
                     {% if language == 'ar' %}تعلّم مهارة جديدة{% else %}Learning a New Skill{% endif %}
                 </label>
-                <input type="number" name="skills" min="0" max="5" value="0" required>
+                <input type="number" name="skills"
+                       min="0" max="5" step="1"
+                       value="0" required>
             </div>
 
             <div class="activity">
                 <label>
                     {% if language == 'ar' %}فعالية مهنية أو Networking{% else %}Professional Event / Networking{% endif %}
                 </label>
-                <input type="number" name="networking" min="0" max="5" value="0" required>
+                <input type="number" name="networking"
+                       min="0" max="5" step="1"
+                       value="0" required>
             </div>
 
-            <div class="note" id="total">
-                {% if language == 'ar' %}مجموع الساعات: 0 من 15{% else %}Total hours: 0 of 15{% endif %}
+            <div class="note" id="total" aria-live="polite">
+                {% if language == 'ar' %}
+                    مجموع الساعات: 0 من 15
+                {% else %}
+                    Total hours: 0 of 15
+                {% endif %}
             </div>
 
-            <div class="message" id="message"></div>
+            <div class="message" id="message" role="alert" aria-live="polite"></div>
 
             <button type="submit" id="submitButton" disabled>
                 {% if language == 'ar' %}تأكيد الإجابة{% else %}Submit Answer{% endif %}
@@ -203,6 +251,7 @@
         </form>
 
     {% endif %}
+
 </div>
 
 <!-- Game Status Overlay -->
@@ -294,9 +343,12 @@
     }
 
     checkGameStatus();
+
     (function schedule() {
         setTimeout(function () {
-            if (!document.hidden) { checkGameStatus(); }
+            if (!document.hidden) {
+                checkGameStatus();
+            }
             schedule();
         }, 4000 + Math.random() * 2000);
     })();
@@ -305,12 +357,12 @@
     const form = document.getElementById("hoursForm");
 
     if (form) {
-        const inputs = form.querySelectorAll("input");
+        const inputs = form.querySelectorAll('input[type="number"]');
         const totalDisplay = document.getElementById("total");
         const message = document.getElementById("message");
         const submitButton = document.getElementById("submitButton");
 
-        function updateTotal() {
+        function updateTotal(rangeError = false) {
             let total = 0;
             let valid = true;
 
@@ -326,29 +378,73 @@
                     valid = false;
                 }
 
-                total += value;
+                if (input.value !== "") {
+                    total += value;
+                }
             });
 
             totalDisplay.textContent = isArabic
                 ? `مجموع الساعات: ${total} من 15`
                 : `Total hours: ${total} of 15`;
 
-            submitButton.disabled = !(valid && total === 15);
+            const totalIsCorrect = total === 15;
 
-            message.textContent = total === 15 && valid
-                ? (isArabic
-                    ? "ممتاز! يمكنك تأكيد إجابتك."
-                    : "Great! You can submit your answer.")
-                : (isArabic
-                    ? "يجب أن يكون المجموع 15 ساعة بالضبط."
-                    : "The total must be exactly 15 hours.");
+            submitButton.disabled = !(valid && totalIsCorrect);
+
+            message.classList.remove("error");
+
+            if (rangeError) {
+                message.textContent = isArabic
+                    ? "لا يمكن تخصيص أكثر من 5 ساعات أو أقل من 0 لكل نشاط. تم تصحيح القيمة تلقائياً."
+                    : "Each activity must be between 0 and 5 hours. The value has been adjusted automatically.";
+
+                message.classList.add("error");
+            }
+            else if (!valid) {
+                message.textContent = isArabic
+                    ? "يرجى إدخال أعداد صحيحة من 0 إلى 5 في جميع الحقول."
+                    : "Please enter whole numbers between 0 and 5 in every field.";
+
+                message.classList.add("error");
+            }
+            else if (!totalIsCorrect) {
+                message.textContent = isArabic
+                    ? `المجموع الحالي ${total} ساعة. يجب أن يكون المجموع 15 ساعة بالضبط.`
+                    : `Your current total is ${total} hours. The total must be exactly 15 hours.`;
+
+                message.classList.add("error");
+            }
+            else {
+                message.textContent = isArabic
+                    ? "ممتاز! تم توزيع 15 ساعة بشكل صحيح. يمكنك تأكيد إجابتك."
+                    : "Great! You have allocated exactly 15 hours. You can submit your answer.";
+            }
         }
 
         inputs.forEach(input => {
-            input.addEventListener("input", updateTotal);
+            input.addEventListener("input", () => {
+                let rangeError = false;
+
+                if (input.value !== "") {
+                    const value = Number(input.value);
+
+                    if (value > 5) {
+                        input.value = "5";
+                        rangeError = true;
+                    }
+                    else if (value < 0) {
+                        input.value = "0";
+                        rangeError = true;
+                    }
+                }
+
+                updateTotal(rangeError);
+            });
         });
 
         form.addEventListener("submit", event => {
+            updateTotal();
+
             if (submitButton.disabled) {
                 event.preventDefault();
             }
@@ -360,3 +456,4 @@
 
 </body>
 </html>
+```
