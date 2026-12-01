@@ -48,4 +48,6 @@ function render(d){
 }
 async function load(){ try{const r=await fetch(URL_DATA,{cache:"no-store"}); if(r.ok) render(await r.json());}catch(e){} }
 load(); setInterval(()=>{ if(!document.hidden) load(); },5000);
-</script></body></html>
+</script>
+{% include '_footer.html' %}
+</body></html>

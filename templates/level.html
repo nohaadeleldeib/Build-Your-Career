@@ -17,11 +17,16 @@
             background: #0F172A;
             color: white;
             font-family: Arial, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
         .container {
             max-width: 700px;
+            width: 100%;
             margin: 40px auto;
+            flex: 1;
         }
 
         .level {
@@ -338,6 +343,6 @@
         }, 4000 + Math.random() * 2000);
     })();
 </script>
-
+{% include '_footer.html' %}
 </body>
 </html>
