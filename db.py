@@ -11,8 +11,10 @@ Database layer for Build Your Career.
 """
 
 import os
+import re
 import secrets
 import sqlite3
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -31,6 +33,13 @@ if not DATABASE_URL:
     DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 IS_PG = bool(DATABASE_URL)
+
+# Optional safety net for PostgreSQL web requests. 0 = off (default).
+# When > 0, every request transaction gets "SET LOCAL lock_timeout", so a
+# request that would wait on a lock longer than this fails fast instead of
+# piling up behind it. Uses a transaction-local setting, so it is safe with
+# transaction-mode poolers (Supabase port 6543).
+LOCK_TIMEOUT_MS = int(os.environ.get("DB_LOCK_TIMEOUT_MS", "0") or 0)
 
 if IS_PG:
     import psycopg
@@ -94,8 +103,17 @@ class Database:
             self.lock_room_share = ""
 
     def __enter__(self):
-        if not self.is_pg:
-            self.raw.execute("BEGIN IMMEDIATE" if self.write else "BEGIN")
+        try:
+            if self.is_pg:
+                if LOCK_TIMEOUT_MS > 0:
+                    self.raw.execute(
+                        "SELECT set_config('lock_timeout', %s, true)",
+                        (str(LOCK_TIMEOUT_MS),))
+            else:
+                self.raw.execute("BEGIN IMMEDIATE" if self.write else "BEGIN")
+        except BaseException:
+            self.raw.close()      # __exit__ is not called if __enter__ raises
+            raise
         return self
 
     def execute(self, query, params=()):
@@ -351,36 +369,178 @@ def _init_sqlite():
 
 
 # -------------------------------------------------------------- PostgreSQL
-def _init_pg():
-    with get_db_connection(write=True) as db:
-        db.execute(_rooms_ddl())
-        db.execute(_players_ddl())
-        db.execute(_answers_ddl())
-        db.execute(_reports_ddl())
+# Schema changes on PostgreSQL are NEVER performed by a web request or at
+# import time. They run only through the explicit command
+#
+#       python db.py migrate
+#
+# which is safe to run repeatedly and safe if two people run it at once:
+#   * everything happens in ONE transaction (all-or-nothing);
+#   * a transaction-level advisory lock lets only one migrator work at a time;
+#   * lock_timeout makes it fail fast instead of queueing behind live traffic;
+#   * it inspects the catalog first and issues DDL only for what is missing,
+#     so on an already-migrated database it takes NO exclusive lock on
+#     rooms/players at all;
+#   * it never drops or rewrites data.
+SCHEMA_VERSION = 1
+_MIGRATION_ADVISORY_KEY = 740201001
+_PG_TABLES = ("rooms", "players", "answers", "reports")   # FK-safe order
+_SCORE_COLUMNS = ("academic_score", "practical_score",
+                  "skills_score", "networking_score")
 
-        for col, typ in _ROOMS_NEW_COLUMNS.items():
-            db.execute(f"ALTER TABLE rooms ADD COLUMN IF NOT EXISTS {col} {typ}")
-        for col, typ in _PLAYERS_NEW_COLUMNS.items():
-            db.execute(f"ALTER TABLE players ADD COLUMN IF NOT EXISTS {col} {typ}")
-        for col in ("academic_score", "practical_score",
-                    "skills_score", "networking_score"):
-            db.execute(f"ALTER TABLE players ADD COLUMN IF NOT EXISTS {col} INTEGER DEFAULT 0")
+_SCHEMA_VERSION_DDL = """
+    CREATE TABLE IF NOT EXISTS schema_version (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        version INTEGER NOT NULL,
+        applied_at TEXT NOT NULL
+    )"""
 
-        # Allow duplicate nicknames (drops the old UNIQUE(room_id, nickname)).
-        db.execute("ALTER TABLE players DROP CONSTRAINT IF EXISTS players_room_id_nickname_key")
+_PG_MIGRATE_HELP = (
+    "Database schema is missing or out of date (need version %d). "
+    "Run once, outside the web app:  python db.py migrate" % SCHEMA_VERSION
+)
 
-        _backfill(lambda sql, params=(): db.execute(sql, params))
+
+def _migration_url():
+    """Prefer a direct / session-mode URL for DDL if one is provided."""
+    return os.environ.get("MIGRATION_DATABASE_URL") or DATABASE_URL
+
+
+def _pg_connect(url):
+    return psycopg.connect(url, row_factory=dict_row,
+                           prepare_threshold=None, connect_timeout=15)
+
+
+def _pg_schema_current(conn):
+    """Read-only check. Takes no lock on any application table."""
+    reg = conn.execute(
+        "SELECT to_regclass('schema_version')::text AS t").fetchone()["t"]
+    if reg is None:
+        return False
+    row = conn.execute(
+        "SELECT version FROM schema_version WHERE id = 1").fetchone()
+    return bool(row) and row["version"] >= SCHEMA_VERSION
+
+
+def _require_pg_schema_current():
+    """Used by init_db() at runtime: verify only, never change anything."""
+    with _pg_connect(DATABASE_URL) as conn:
+        if not _pg_schema_current(conn):
+            raise RuntimeError(_PG_MIGRATE_HELP)
+
+
+def _pg_catalog(conn):
+    tables = {r["t"] for r in conn.execute(
+        "SELECT table_name AS t FROM information_schema.tables "
+        "WHERE table_schema = current_schema()").fetchall()}
+    cols = {(r["t"], r["c"]) for r in conn.execute(
+        "SELECT table_name AS t, column_name AS c "
+        "FROM information_schema.columns "
+        "WHERE table_schema = current_schema()").fetchall()}
+    return tables, cols
+
+
+def _migrate_pg(url=None):
+    """Apply missing schema changes. Returns the list of steps performed."""
+    steps = []
+    ddl = {"rooms": _rooms_ddl, "players": _players_ddl,
+           "answers": _answers_ddl, "reports": _reports_ddl}
+    wanted_columns = (
+        [("rooms", c, t) for c, t in _ROOMS_NEW_COLUMNS.items()]
+        + [("players", c, t) for c, t in _PLAYERS_NEW_COLUMNS.items()]
+        + [("players", c, "INTEGER DEFAULT 0") for c in _SCORE_COLUMNS]
+    )
+
+    # "with" => COMMIT on success, ROLLBACK on any error, then close.
+    with _pg_connect(url or _migration_url()) as conn:
+        # Waiting for another migrator is fine for a while ...
+        conn.execute("SET LOCAL lock_timeout = '60s'")
+        conn.execute("SET LOCAL statement_timeout = '120s'")
+        conn.execute("SELECT pg_advisory_xact_lock(%s)", (_MIGRATION_ADVISORY_KEY,))
+
+        # Re-check AFTER getting the lock: a concurrent migrator may have won.
+        if _pg_schema_current(conn):
+            return steps
+
+        # ... but never queue behind live traffic for exclusive table locks.
+        conn.execute("SET LOCAL lock_timeout = '5s'")
+
+        tables, _ = _pg_catalog(conn)
+        for name in _PG_TABLES:
+            if name not in tables:
+                conn.execute(ddl[name]())
+                steps.append(f"create table {name}")
+
+        _, cols = _pg_catalog(conn)
+        for table, col, typ in wanted_columns:
+            if (table, col) not in cols:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {typ}")
+                steps.append(f"add column {table}.{col}")
+
+        # Duplicate nicknames are allowed: drop the old constraint only if present.
+        if conn.execute(
+                "SELECT 1 FROM pg_constraint WHERE conname = %s "
+                "AND conrelid = 'players'::regclass",
+                ("players_room_id_nickname_key",)).fetchone():
+            conn.execute("ALTER TABLE players DROP CONSTRAINT players_room_id_nickname_key")
+            steps.append("drop constraint players_room_id_nickname_key")
+
+        _backfill(lambda sql, params=(): conn.execute(sql.replace("?", "%s"), params))
+
+        have = {r["i"] for r in conn.execute(
+            "SELECT indexname AS i FROM pg_indexes "
+            "WHERE schemaname = current_schema()").fetchall()}
         for stmt in _INDEXES:
-            db.execute(stmt)
+            name = re.search(r"INDEX IF NOT EXISTS (\w+)", stmt).group(1)
+            if name not in have:
+                conn.execute(stmt)
+                steps.append(f"create index {name}")
+
+        conn.execute(_SCHEMA_VERSION_DDL)
+        conn.execute(
+            "INSERT INTO schema_version (id, version, applied_at) VALUES (1, %s, %s) "
+            "ON CONFLICT (id) DO UPDATE SET version = EXCLUDED.version, "
+            "applied_at = EXCLUDED.applied_at",
+            (SCHEMA_VERSION, now_iso()))
+        steps.append(f"schema_version = {SCHEMA_VERSION}")
+    return steps
 
 
-def init_db():
-    if IS_PG:
-        _init_pg()
-    else:
+def init_db(allow_postgres_migration=False):
+    """
+    SQLite     : create / upgrade the local file (single process, backed up first).
+    PostgreSQL : VERIFY ONLY, unless allow_postgres_migration=True, which only
+                 the "python db.py migrate" command passes. Calling init_db()
+                 from the web app can therefore never run DDL on PostgreSQL.
+    """
+    if not IS_PG:
         _init_sqlite()
+    elif allow_postgres_migration:
+        steps = _migrate_pg()
+        print("Migration steps: " + ("; ".join(steps) if steps else "none (already up to date)"))
+    else:
+        _require_pg_schema_current()
     print("Database initialized successfully!")
 
 
+def _main(argv):
+    cmd = argv[1] if len(argv) > 1 else ""
+    if not IS_PG:
+        init_db()
+        return 0
+    if cmd == "migrate":
+        init_db(allow_postgres_migration=True)
+        return 0
+    if cmd == "status":
+        with _pg_connect(DATABASE_URL) as conn:
+            ok = _pg_schema_current(conn)
+        print("schema up to date" if ok else _PG_MIGRATE_HELP)
+        return 0 if ok else 1
+    print("PostgreSQL detected. Usage:\n"
+          "  python db.py status    # read-only check\n"
+          "  python db.py migrate   # apply missing schema changes (run once per release)")
+    return 2
+
+
 if __name__ == "__main__":
-    init_db()
+    sys.exit(_main(sys.argv))

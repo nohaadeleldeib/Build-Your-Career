@@ -17,8 +17,9 @@ from flask import (
 
 import config  # must come first: loads .env before anything reads the environment
 from db import (
-    get_db_connection, init_db, now_iso, new_public_id,
-    new_access_token, new_join_token, IntegrityErrors
+    get_db_connection, now_iso, new_public_id,
+    new_access_token, new_join_token, IntegrityErrors,
+    init_db
 )
 import content
 import scoring
@@ -29,7 +30,7 @@ app = Flask(__name__)
 
 
 config.validate()
-
+init_db()
 SECRET_KEY = config.SECRET_KEY
 ORGANIZER_PASSWORD = config.ORGANIZER_PASSWORD
 PRODUCTION = config.is_production()
@@ -351,20 +352,28 @@ def clean_nickname(raw):
     return text if 1 <= len(text) <= 25 else None
 
 
+
 def base_url():
     """
     Public address used for QR codes and links.
-    Returns (url, source) where source is 'env', 'auto-lan' or 'request'.
+    On Vercel, use the domain currently serving the request.
+    Locally, preserve the existing BASE_URL behavior.
     """
+    if os.environ.get("VERCEL") == "1":
+        return request.host_url.rstrip("/"), "request"
+
     if config.BASE_URL:
         return config.BASE_URL, "env"
+
     current = request.host_url.rstrip("/")
     if config.is_local_url(current):
         ip = config.lan_ip()
         if ip:
             port = request.environ.get("SERVER_PORT", "5000")
             return f"http://{ip}:{port}", "auto-lan"
+
     return current, "request"
+
 
 
 def join_url_for(room):
@@ -1247,7 +1256,6 @@ def projector_data(room_id):
 
 
 # ===========================================================================
-init_db()   # safe to run on every start: creates / migrates, never deletes
 
 
 if __name__ == "__main__":

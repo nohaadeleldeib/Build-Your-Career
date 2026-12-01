@@ -32,3 +32,5 @@ database/*.db-shm
 
 # Instance and local data
 instance/
+.vercel
+.env*
