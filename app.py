@@ -17,8 +17,9 @@ from flask import (
 
 import config  # must come first: loads .env before anything reads the environment
 from db import (
-    get_db_connection, init_db, now_iso, new_public_id,
-    new_access_token, new_join_token, IntegrityErrors
+    get_db_connection, now_iso, new_public_id,
+    new_access_token, new_join_token, IntegrityErrors,
+    init_db
 )
 import content
 import scoring
@@ -29,7 +30,7 @@ app = Flask(__name__)
 
 
 config.validate()
-
+init_db()
 SECRET_KEY = config.SECRET_KEY
 ORGANIZER_PASSWORD = config.ORGANIZER_PASSWORD
 PRODUCTION = config.is_production()
@@ -1247,7 +1248,6 @@ def projector_data(room_id):
 
 
 # ===========================================================================
-init_db()   # safe to run on every start: creates / migrates, never deletes
 
 
 if __name__ == "__main__":
