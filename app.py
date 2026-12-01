@@ -352,20 +352,28 @@ def clean_nickname(raw):
     return text if 1 <= len(text) <= 25 else None
 
 
+
 def base_url():
     """
     Public address used for QR codes and links.
-    Returns (url, source) where source is 'env', 'auto-lan' or 'request'.
+    On Vercel, use the domain currently serving the request.
+    Locally, preserve the existing BASE_URL behavior.
     """
+    if os.environ.get("VERCEL") == "1":
+        return request.host_url.rstrip("/"), "request"
+
     if config.BASE_URL:
         return config.BASE_URL, "env"
+
     current = request.host_url.rstrip("/")
     if config.is_local_url(current):
         ip = config.lan_ip()
         if ip:
             port = request.environ.get("SERVER_PORT", "5000")
             return f"http://{ip}:{port}", "auto-lan"
+
     return current, "request"
+
 
 
 def join_url_for(room):
